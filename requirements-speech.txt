@@ -1,0 +1,17 @@
+# Speech helper (chiShona + isiNdebele). Installed by `python setup.py` into its own venv, .venv-speech,
+# so the main app environment stays small. Needs Python 3.10-3.13 (PyTorch 2.8 has no 3.14 wheels yet).
+#
+# torch and torchaudio are installed first by setup.py: from the CPU-only PyTorch index on Windows and Linux
+# (the default Linux wheels pull in ~3 GB of CUDA libraries that CPU inference never uses), from PyPI on macOS.
+torch==2.8.0
+torchaudio==2.8.0
+
+transformers>=5.0,<6        # NLLB translation, MMS speech models, MMS-TTS (Shona voice)
+coqui-tts==0.28.0           # VITS runtime for the Ndebele voice
+ctranslate2==4.9.1          # converts the Shona Whisper model for faster-whisper (one-off, done by setup.py)
+soundfile
+numpy
+huggingface_hub
+sentencepiece
+protobuf
+six

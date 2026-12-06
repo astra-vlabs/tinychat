@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shamwari</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='16' r='8' fill='%23016A71'/%3E%3Ccircle cx='20' cy='16' r='7.25' fill='none' stroke='%23016A71' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+  // Google Fonts (todo/fonts.md), added after the page loads: offline, a render-blocking font stylesheet would
+  // hold the whole page until the request times out. System fonts are used until (or unless) these arrive.
+  addEventListener("load", () => document.head.insertAdjacentHTML("beforeend",
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap">'));
+</script>
+<style>
+  /* ==========================================================================
+     Design tokens — from todo/perplexity.ai-design-system-pikspec.html.
+     The spec was measured on a dark page; Shamwari runs on white (todo/ui.md),
+     so the neutral roles are mapped onto a white ground with the same hues.
+     Solid fills only: no gradients anywhere.
+     ========================================================================== */
+  :root {
+    /* Primitive palette (spec) */
+    --white: #FFFFFF;
+    --gray-100: #DADFE3;
+    --gray-900: #15191D;
+    --gray-950: #100E12;
+    --teal-500: #4E99A3;
+    --teal-800: #016A71;
+    --teal-900: #081F22;
+    /* Light-theme steps on the same cool-gray / teal hues */
+    --gray-50: #F4F6F7;
+    --gray-600: #59646C;   /* 6.1:1 on white */
+    --teal-50: #E8F2F3;
+    --teal-850: #015A60;
+
+    /* Semantic roles */
+    --color-background: var(--white);
+    --color-surface: var(--white);
+    --color-sunken: var(--gray-50);
+    --color-text: var(--gray-900);
+    --color-text-muted: var(--gray-600);
+    --color-line: rgba(21, 25, 29, 0.09);
+    --color-line-strong: rgba(21, 25, 29, 0.18);
+    --color-action: var(--teal-800);          /* 6.4:1 with white */
+    --color-action-hover: var(--teal-850);
+    --color-on-action: var(--white);
+    --color-positive: var(--teal-500);
+    --color-accent-soft: var(--teal-50);
+    --color-detail: var(--teal-900);
+    /* Errors need a signal the spec doesn't measure: one red, used only for failures */
+    --color-danger: #B42318;
+    --color-danger-soft: #FEF3F2;
+    --color-terminal-text: #D5E3E5;
+    --color-terminal-muted: #8EB1B6;
+
+    /* Type: Google Sans for display + UI, Roboto for reading (todo/fonts.md) */
+    --font-display: "Google Sans", "Product Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+    --weight-body: 360;
+
+    /* Spacing: 4px grid */
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+    --space-5: 20px; --space-8: 32px; --space-9: 36px;
+
+    /* Shape */
+    --radius-md: 6px; --radius-lg: 8px; --radius-xl: 11px;
+    --radius-2xl: 12px; --radius-3xl: 20px; --radius-full: 9999px;
+
+    /* Elevation: the spec's single level is an inset hairline ring */
+    --elevation-1: inset 0 0 0 1px rgba(0, 0, 0, 0.1425), inset 0 0 2px 0 rgba(0, 0, 0, 0.16);
+    --ring-action: inset 0 0 0 1px var(--color-action), inset 0 0 2px 0 rgba(0, 0, 0, 0.16);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 0.15s;
+    --dur-move: 0.163636s;
+    --dur-slow: 0.3s;
+
+    --topbar-h: 64px;
+    --column: 736px;
+  }
+
+  /* ---- base --------------------------------------------------------------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-text);
+    font: var(--weight-body) 16px/24px var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  svg { display: block; flex: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .column { width: 100%; max-width: var(--column); margin: 0 auto; padding: 0 var(--space-5); }
+
+  /* ---- top bar ------------------------------------------------------------ */
+  .topbar {
+    position: fixed; inset: 0 0 auto; z-index: 20; height: var(--topbar-h);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 var(--space-5);
+    background: var(--color-background);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--dur-slow) var(--ease-out);
+  }
+  .topbar.scrolled { border-bottom-color: var(--color-line); }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    color: var(--color-text); text-decoration: none;
+    font: 500 18px/24px var(--font-display); letter-spacing: -0.01em;
+    border-radius: var(--radius-lg);
+  }
+  .mark { width: 30px; height: 20px; color: var(--color-action); }
+  .topbar-actions { position: relative; display: flex; align-items: center; gap: var(--space-2); }
+
+  /* Tertiary pill (spec "Button / Tertiary 2") */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px;
+    padding: 0 var(--space-3) 0 var(--space-2);
+    border-radius: var(--radius-full);
+    font: 400 14px/20px var(--font-display);
+    color: var(--color-text-muted);
+    transition: background-color var(--dur-slow) var(--ease-out), color var(--dur-slow) var(--ease-out);
+  }
+  .chip:hover { background: var(--color-sunken); color: var(--color-text); }
+  .chip svg { width: 18px; height: 18px; }
+  select.chip { appearance: none; border: 0; background: transparent; cursor: pointer; padding: 0 var(--space-3); }
+  select.chip option { color: initial; }
+  .chip[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-action); }
+  .chip.ring { box-shadow: var(--elevation-1); padding: 0 var(--space-3); }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-100); flex: none; }
+  .dot.ok { background: var(--color-positive); box-shadow: 0 0 0 3px var(--color-accent-soft); }
+  .dot.wait { background: var(--color-text-muted); animation: pulse 1.2s var(--ease-in-out) infinite; }
+
+  /* Models popover */
+  .popover {
+    position: absolute; top: calc(100% + var(--space-2)); right: 0; width: 360px;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border-radius: var(--radius-3xl);
+    box-shadow: var(--elevation-1);
+    transform-origin: top right;
+    animation: pop var(--dur-move) var(--ease-in-out);
+  }
+  .popover h2 { margin: var(--space-3) var(--space-3) var(--space-2); font: 500 11px/11px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+  .model-row {
+    display: grid; grid-template-columns: 56px 1fr auto; gap: var(--space-3); align-items: center;
+    padding: 10px var(--space-3); border-radius: var(--radius-2xl);
+  }
+  .model-row:hover { background: var(--color-sunken); }
+  .model-role { font: 500 11px/11px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-action); }
+  .model-name { font: 500 14px/20px var(--font-display); }
+  .model-file { display: block; font: 400 12px/16px var(--font-display); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .model-size { font: 400 12px/16px var(--font-display); color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .popover-foot {
+    display: flex; justify-content: space-between; margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    border-top: 1px solid var(--color-line);
+    font: 400 12px/16px var(--font-display); color: var(--color-text-muted);
+  }
+  .popover-foot b { color: var(--color-text); font-weight: 500; }
+
+  /* ---- layout: empty state vs conversation ------------------------------- */
+  .app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding-top: var(--topbar-h); }
+  .app[data-state="empty"] { justify-content: center; padding-bottom: var(--space-8); }
+  .app[data-state="chat"] main { flex: 1; }
+  .app[data-state="chat"] .hero,
+  .app[data-state="chat"] .cards { display: none; }
+  .app[data-state="empty"] .thread { display: none; }
+
+  /* Hero */
+  .hero { text-align: center; padding-block: var(--space-8); animation: rise 0.6s var(--ease-emphasis) both; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-5);
+    font: 500 12px/16px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .eyebrow b { color: var(--color-action); font-weight: 500; }
+  .headline { margin: 0; font: 400 26px/39px var(--font-display); letter-spacing: -0.01em; }
+  .headline .muted { color: var(--color-text-muted); }
+  .rotator {
+    display: inline-block; color: var(--color-action);
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-move) var(--ease-in-out);
+  }
+  .rotator.out { opacity: 0; transform: translateY(-6px); }
+
+  /* ---- composer (spec "Text field" inside a 20px card) -------------------- */
+  .dock { width: 100%; }
+  .app[data-state="chat"] .dock { position: sticky; bottom: 0; z-index: 10; background: var(--color-background); padding-bottom: var(--space-3); }
+  .composer {
+    display: block; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border-radius: var(--radius-3xl);
+    box-shadow: var(--elevation-1);
+    transition: box-shadow var(--dur-slow) var(--ease-out);
+  }
+  .composer:focus-within { box-shadow: var(--ring-action); }
+  .composer textarea {
+    display: block; width: 100%; min-height: 40px; max-height: 200px; resize: none;
+    padding: var(--space-2) var(--space-1); border: 0; outline: 0; background: transparent;
+    font: var(--weight-body) 16px/24px var(--font-body); color: var(--color-text);
+  }
+  .composer textarea::placeholder { color: var(--color-text-muted); }
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-1); }
+  .composer-bar > div { display: flex; align-items: center; gap: var(--space-1); }
+
+  .icon-btn {
+    display: inline-grid; place-items: center; width: 36px; height: 36px;
+    border-radius: var(--radius-lg); color: var(--color-text-muted);
+    transition: background-color var(--dur-slow) var(--ease-out), color var(--dur-slow) var(--ease-out);
+  }
+  .icon-btn:hover { background: var(--color-sunken); color: var(--color-text); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn.sm { width: 28px; height: 28px; border-radius: var(--radius-md); }
+  .icon-btn.sm svg { width: 16px; height: 16px; }
+  #mic.recording { background: var(--color-detail); color: var(--color-on-action); }
+
+  /* Primary (spec "Button / Primary": teal fill, 11px corners) — one per view */
+  .btn-primary {
+    display: inline-grid; place-items: center; width: 36px; height: 36px;
+    border-radius: var(--radius-xl);
+    background: var(--color-action); color: var(--color-on-action);
+    transition: background-color var(--dur-slow) var(--ease-out), color var(--dur-slow) var(--ease-out), transform var(--dur-move) var(--ease-in-out);
+  }
+  .btn-primary:hover { background: var(--color-action-hover); }
+  .btn-primary:active { transform: scale(0.94); }
+  .btn-primary:disabled { background: var(--color-sunken); color: var(--color-text-muted); box-shadow: var(--elevation-1); transform: none; }
+  .btn-primary svg { width: 20px; height: 20px; }
+  .btn-primary[data-mode="stop"] { background: var(--color-detail); }
+
+  .attachment {
+    display: inline-flex; align-items: center; gap: var(--space-3); max-width: 100%;
+    margin: 0 0 var(--space-2) calc(-1 * var(--space-1)); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
+    border-radius: var(--radius-2xl); background: var(--color-sunken);
+    animation: rise var(--dur-slow) var(--ease-emphasis);
+  }
+  .attachment img { width: 44px; height: 44px; object-fit: cover; border-radius: var(--radius-lg); }
+  .attachment b { display: block; font: 500 14px/20px var(--font-display); }
+  .attachment span { display: block; font: 400 12px/16px var(--font-display); color: var(--color-text-muted); }
+
+  .recorder { display: flex; align-items: center; gap: var(--space-3); height: 40px; padding: 0 var(--space-1); }
+  .recorder .dot { background: var(--color-action); animation: pulse 1s var(--ease-in-out) infinite; }
+  .rec-label { font: 500 14px/20px var(--font-display); color: var(--color-action); }
+  .meter { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 32px; overflow: hidden; }
+  .meter i { flex: none; width: 3px; height: 3px; border-radius: 2px; background: var(--color-action); }
+  .rec-time { font: 400 14px/20px var(--font-display); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+
+  .fineprint { margin: var(--space-3) 0 0; text-align: center; font: 400 12px/16px var(--font-display); color: var(--color-text-muted); }
+
+  /* ---- capability cards (spec "Card": 20px corners), halves with 12px gap - */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-9); }
+  @media (max-width: 860px) { .cards { grid-template-columns: 1fr 1fr; } }
+  .card {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left;
+    padding: var(--space-5); border-radius: var(--radius-3xl);
+    background: var(--color-surface); box-shadow: var(--elevation-1);
+    animation: rise 0.6s var(--ease-emphasis) both;
+    transition: background-color var(--dur-slow) var(--ease-out), transform var(--dur-move) var(--ease-in-out);
+  }
+  .card:nth-child(2) { animation-delay: 60ms; }
+  .card:nth-child(3) { animation-delay: 120ms; }
+  .card:nth-child(4) { animation-delay: 180ms; }
+  .card:nth-child(5) { animation-delay: 240ms; }
+  .card:nth-child(6) { animation-delay: 300ms; }
+  .card:hover { background: var(--color-sunken); }
+  .card:active { transform: scale(0.985); }
+  .card-index { font: 500 11px/11px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+  .card-index b { color: var(--color-action); font-weight: 500; }
+  .card-title { margin-top: var(--space-5); font: 500 16px/24px var(--font-display); }
+  .card-text { margin-top: var(--space-1); font: var(--weight-body) 14px/20px var(--font-body); color: var(--color-text-muted); }
+  .card-meta { display: flex; align-items: center; gap: 6px; margin-top: var(--space-4); font: 400 12px/16px var(--font-display); color: var(--color-text-muted); }
+  .card-arrow {
+    position: absolute; top: var(--space-5); right: var(--space-5); width: 18px; height: 18px; color: var(--color-text-muted);
+    transition: transform var(--dur-move) var(--ease-in-out), color var(--dur-slow) var(--ease-out);
+  }
+  .card-arrow svg { width: 100%; height: 100%; }
+  .card:hover .card-arrow { transform: translateX(3px); color: var(--color-action); }
+
+  /* ---- conversation ------------------------------------------------------- */
+  .thread { padding-block: var(--space-4) var(--space-8); }
+  .turn { padding: var(--space-8) 0; scroll-margin-top: calc(var(--topbar-h) + var(--space-2)); animation: rise 0.45s var(--ease-emphasis) both; }
+  .turn + .turn { border-top: 1px solid var(--color-line); }
+  .turn-image { margin: 0 0 var(--space-4); }
+  .turn-image img {
+    display: block; max-width: min(100%, 320px); max-height: 240px;
+    border-radius: var(--radius-2xl); outline: 1px solid var(--color-line); outline-offset: -1px;
+  }
+  .query { margin: 0; font: 400 26px/39px var(--font-display); letter-spacing: -0.01em; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .query.long { font: 500 16px/24px var(--font-display); letter-spacing: 0; }
+
+  .step { margin-top: var(--space-5); border-radius: var(--radius-2xl); background: var(--color-sunken); }
+  .step summary {
+    display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4);
+    list-style: none; cursor: pointer; border-radius: var(--radius-2xl);
+    font: 500 12px/16px var(--font-display); color: var(--color-text-muted);
+  }
+  .step summary::-webkit-details-marker { display: none; }
+  .step summary svg { width: 16px; height: 16px; }
+  .step summary .chev { margin-left: auto; transition: transform var(--dur-move) var(--ease-in-out); }
+  .step[open] summary .chev { transform: rotate(180deg); }
+  .step p { margin: 0; padding: 0 var(--space-4) var(--space-3); font: var(--weight-body) 14px/20px var(--font-body); color: var(--color-text-muted); }
+
+  .answer-head { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-5); font: 500 14px/20px var(--font-display); }
+  .answer-head .mark { width: 24px; height: 16px; }
+  .answer { margin-top: var(--space-2); min-height: 24px; overflow-wrap: anywhere; }
+  .prose p { margin: 0 0 var(--space-3); }
+  .prose > :last-child { margin-bottom: 0; }
+  .prose ul, .prose ol { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
+  .prose li { margin: var(--space-1) 0; padding-left: var(--space-1); }
+  .prose li::marker { color: var(--color-text-muted); }
+  .prose h3 { margin: var(--space-5) 0 var(--space-2); font: 500 16px/24px var(--font-display); }
+  .prose strong { font-weight: 600; }
+  .prose code { font: 13px/20px var(--font-mono); background: var(--color-sunken); padding: 2px 6px; border-radius: var(--radius-md); }
+  .prose pre { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); overflow-x: auto; background: var(--color-sunken); border-radius: var(--radius-2xl); }
+  .prose pre code { padding: 0; background: none; }
+  .caret { display: inline-block; width: 8px; height: 16px; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: var(--color-action); animation: blink 1s steps(2, start) infinite; }
+  .answer .note { color: var(--color-text-muted); }
+
+  .thinking { display: inline-flex; align-items: center; gap: 10px; font: 400 14px/24px var(--font-display); color: var(--color-text-muted); }
+  .thinking .dots { display: inline-flex; gap: 4px; }
+  .thinking .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-action); animation: bounce 1.2s var(--ease-in-out) infinite; }
+  .thinking .dots i:nth-child(2) { animation-delay: 0.15s; }
+  .thinking .dots i:nth-child(3) { animation-delay: 0.3s; }
+
+  .answer-foot { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-4) 0 0 calc(-1 * var(--space-2)); animation: fade var(--dur-slow) var(--ease-out); }
+  .answer-foot .meta { margin-left: auto; font: 400 12px/16px var(--font-display); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+  .eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 18px; height: 14px; padding: 0 2px; }
+  .eq i { width: 2px; border-radius: 1px; background: currentColor; animation: eq 0.9s var(--ease-in-out) infinite; }
+  .eq i:nth-child(2) { animation-delay: 0.2s; }
+  .eq i:nth-child(3) { animation-delay: 0.4s; }
+  .eq i:nth-child(4) { animation-delay: 0.1s; }
+
+  /* ---- agent: tool timeline ---------------------------------------------- */
+  .steps { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
+  .thought {
+    margin: 0; padding: 2px 0 2px var(--space-3); border-left: 2px solid var(--color-line-strong);
+    font: var(--weight-body) 14px/20px var(--font-body); color: var(--color-text-muted); animation: fade var(--dur-slow) var(--ease-out);
+  }
+  .tool {
+    border-radius: var(--radius-2xl); background: var(--color-surface); box-shadow: var(--elevation-1);
+    animation: rise 0.3s var(--ease-emphasis) both; transition: box-shadow var(--dur-slow) var(--ease-out);
+  }
+  .tool[data-status="approval"] { box-shadow: var(--ring-action); }
+  .tool-head { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 10px var(--space-3); text-align: left; border-radius: var(--radius-2xl); }
+  .tool-icon {
+    display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: var(--radius-lg);
+    background: var(--color-sunken); color: var(--color-text-muted);
+    transition: background-color var(--dur-slow) var(--ease-out), color var(--dur-slow) var(--ease-out);
+  }
+  .tool-icon svg { width: 16px; height: 16px; }
+  .tool[data-status="running"] .tool-icon, .tool[data-status="approval"] .tool-icon { background: var(--color-accent-soft); color: var(--color-action); }
+  .tool[data-status="error"] .tool-icon, .tool[data-status="blocked"] .tool-icon { background: var(--color-danger-soft); color: var(--color-danger); }
+  .tool-title { flex: none; font: 500 14px/20px var(--font-display); }
+  .tool-detail { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px/20px var(--font-mono); color: var(--color-text-muted); }
+  .tool-state { display: inline-flex; align-items: center; gap: 6px; flex: none; font: 400 12px/16px var(--font-display); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .tool-state svg { width: 14px; height: 14px; }
+  .tool[data-status="ok"] .tool-state svg { color: var(--color-positive); }
+  .tool[data-status="error"] .tool-state, .tool[data-status="blocked"] .tool-state { color: var(--color-danger); }
+  .tool[data-status="approval"] .tool-state { color: var(--color-action); }
+  .tool-head .chev { width: 16px; height: 16px; color: var(--color-text-muted); transition: transform var(--dur-move) var(--ease-in-out); }
+  .tool[data-open="true"] .tool-head .chev { transform: rotate(180deg); }
+  .tool[data-open="false"] .tool-body { display: none; }
+  .tool-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3); }
+  .terminal {
+    margin: 0; max-height: 300px; overflow: auto; padding: var(--space-3) var(--space-4);
+    background: var(--color-detail); color: var(--color-terminal-text); border-radius: var(--radius-lg);
+    font: 12.5px/19px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .terminal .cmd { color: var(--color-on-action); }
+  .terminal .cmd::before { content: "$ "; color: var(--color-terminal-muted); }
+  .terminal .exit { display: block; margin-top: var(--space-2); color: var(--color-terminal-muted); }
+  .terminal .exit.bad { color: #FDA29B; }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--color-accent-soft); border-top-color: var(--color-action); animation: spin 0.8s linear infinite; }
+  .tool-frame { position: relative; align-self: flex-start; max-width: 100%; }
+  .tool-frame img { display: block; max-width: min(100%, 440px); border-radius: var(--radius-lg); outline: 1px solid var(--color-line); outline-offset: -1px; }
+  .tool-frame figcaption { margin-top: var(--space-1); font: 400 12px/16px var(--font-display); color: var(--color-text-muted); }
+  .tool-text { margin: 0; font: var(--weight-body) 14px/20px var(--font-body); color: var(--color-text); }
+  .tool-text.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .approval {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--color-accent-soft);
+  }
+  .approval p { flex: 1 1 220px; margin: 0; font: 400 14px/20px var(--font-display); }
+  .approval p b { font-weight: 500; }
+  .approval p span { display: block; color: var(--color-text-muted); font-size: 12px; line-height: 16px; }
+  .approval .actions { display: flex; gap: var(--space-2); }
+
+  /* Text buttons: primary (teal, 11px corners) and tertiary (ring) */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 var(--space-4);
+    border-radius: var(--radius-xl); font: 500 14px/20px var(--font-display);
+    transition: background-color var(--dur-slow) var(--ease-out), color var(--dur-slow) var(--ease-out), transform var(--dur-move) var(--ease-in-out);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.primary { background: var(--color-action); color: var(--color-on-action); }
+  .btn.primary:hover { background: var(--color-action-hover); }
+  .btn.primary:disabled { background: var(--color-sunken); color: var(--color-text-muted); }
+  .btn.ghost { background: var(--color-surface); box-shadow: var(--elevation-1); color: var(--color-text); }
+  .btn.ghost:hover { background: var(--color-sunken); }
+  .btn.danger { color: var(--color-danger); }
+
+  /* ---- settings drawer --------------------------------------------------- */
+  .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(21, 25, 29, 0.24); animation: fade var(--dur-fast) var(--ease-out); }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 31; width: min(440px, 100vw);
+    display: flex; flex-direction: column; background: var(--color-background); box-shadow: inset 1px 0 0 var(--color-line);
+    animation: slide var(--dur-slow) var(--ease-emphasis);
+  }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; height: var(--topbar-h); padding: 0 var(--space-3) 0 var(--space-5); border-bottom: 1px solid var(--color-line); }
+  .drawer-head h2 { margin: 0; font: 500 18px/24px var(--font-display); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: var(--space-5); }
+  .drawer section + section { margin-top: var(--space-8); padding-top: var(--space-8); border-top: 1px solid var(--color-line); }
+  .section-head { margin-bottom: var(--space-4); }
+  .section-head h3 { margin: 0; font: 500 16px/24px var(--font-display); }
+  .section-head p { margin: 0; font: 400 14px/20px var(--font-display); color: var(--color-text-muted); }
+  .webcam-view { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-3xl); background: var(--color-sunken); color: var(--color-text-muted); }
+  .webcam-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }  /* mirrored, as people expect of a selfie view */
+  .webcam-view > svg { width: 28px; height: 28px; }
+  .webcam-status { margin: var(--space-3) 0 0; font: 400 13px/18px var(--font-display); color: var(--color-text-muted); }
+  .webcam-status.bad { color: var(--color-danger); }
+  .capture-video { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  .live-badge {
+    position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px;
+    border-radius: var(--radius-full); background: var(--color-detail); color: var(--color-on-action);
+    font: 500 10px/12px var(--font-display); letter-spacing: 0.06em;
+  }
+  .live-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--teal-500); animation: pulse 1.2s var(--ease-in-out) infinite; }
+  .dot.bad { background: var(--color-danger); }
+  .field { display: block; margin-top: var(--space-3); }
+  .field > span { display: block; margin-bottom: 6px; font: 500 12px/16px var(--font-display); color: var(--color-text-muted); }
+  .field input, .field select {
+    width: 100%; height: 40px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-xl);
+    background: var(--color-surface); box-shadow: var(--elevation-1); color: var(--color-text);
+    font: var(--weight-body) 14px/20px var(--font-body); transition: box-shadow var(--dur-slow) var(--ease-out);
+  }
+  .field input:focus, .field select:focus { outline: 0; box-shadow: var(--ring-action); }
+  .field select { appearance: none; padding-right: 36px; cursor: pointer; font-family: var(--font-display);
+    background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2359646C' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center / 18px; }
+  .field select:disabled { cursor: default; color: var(--color-text-muted); }
+  .field input.mono { font: 13px/20px var(--font-mono); }
+  .hint { margin: var(--space-2) 0 0; font: 400 12px/16px var(--font-display); color: var(--color-text-muted); }
+  .hint code { font: 12px/16px var(--font-mono); color: var(--color-text); }
+  .form-error { margin: var(--space-3) 0 0; font: 400 13px/18px var(--font-display); color: var(--color-danger); }
+  .form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+  .row-inline { display: flex; gap: var(--space-2); align-items: flex-end; }
+  .row-inline .field { flex: 1; }
+  .switch { display: flex; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-5); cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch .track { position: relative; flex: none; width: 36px; height: 20px; margin-top: 2px; border-radius: var(--radius-full); background: var(--gray-100); transition: background-color var(--dur-slow) var(--ease-out); }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform var(--dur-move) var(--ease-in-out); }
+  .switch input:checked + .track { background: var(--color-action); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--color-action); outline-offset: 2px; }
+  .switch b { display: block; font: 500 14px/20px var(--font-display); }
+  .switch small { display: block; font: 400 12px/16px var(--font-display); color: var(--color-text-muted); }
+
+  /* ---- overlays ---------------------------------------------------------- */
+  .toast {
+    position: fixed; left: 50%; top: calc(var(--topbar-h) + var(--space-3)); z-index: 50;
+    max-width: calc(100vw - 32px); padding: 10px var(--space-4);
+    background: var(--color-detail); color: var(--color-on-action);
+    border-radius: var(--radius-full); font: 400 14px/20px var(--font-display);
+    opacity: 0; transform: translate(-50%, -8px); pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-move) var(--ease-in-out);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .dropzone {
+    position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--space-5);
+    background: rgba(255, 255, 255, 0.94);
+    opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .dropzone.show { opacity: 1; }
+  .dropzone > div { padding: 48px 64px; text-align: center; border: 1.5px dashed var(--color-action); border-radius: var(--radius-3xl); }
+  .dropzone b { display: block; font: 400 26px/39px var(--font-display); }
+  .dropzone span { font: 400 14px/20px var(--font-display); color: var(--color-text-muted); }
+
+  /* ---- motion ------------------------------------------------------------- */
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-4px); opacity: 1; } }
+  @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 14px; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+
+  /* ---- small screens ----------------------------------------------------- */
+  @media (max-width: 640px) {
+    .topbar { padding: 0 var(--space-4); }
+    .column { padding: 0 var(--space-4); }
+    .cards { grid-template-columns: 1fr; margin-top: var(--space-8); }
+    .card-title { margin-top: var(--space-3); }
+    .popover { position: fixed; top: calc(var(--topbar-h) - 4px); left: var(--space-4); right: var(--space-4); width: auto; }
+    .chip .label-wide { display: none; }
+    .answer-foot .meta { display: none; }
+    .topbar-actions { gap: 2px; }
+    #webcam-text, #new-chat span { display: none; }
+    #new-chat { padding: 0 var(--space-2); }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-state="empty">
+  <header class="topbar" id="topbar">
+    <a class="brand" href="/" aria-label="Shamwari, start a new chat">
+      <svg class="mark" viewBox="0 0 30 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="currentColor"/><circle cx="20" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      Shamwari
+    </a>
+    <div class="topbar-actions">
+      <button class="chip" id="new-chat" hidden data-icon="plus"><span>New chat</span></button>
+      <button class="chip ring" id="webcam-btn" title="Webcam" data-icon="camera">
+        <span id="webcam-text">Webcam</span><span class="dot" id="webcam-dot"></span>
+      </button>
+      <button class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings" data-icon="sliders"></button>
+      <button class="chip ring" id="status-btn" aria-expanded="false" aria-controls="models-pop">
+        <span class="dot wait" id="status-dot"></span><span id="status-text">Connecting</span>
+      </button>
+      <div class="popover" id="models-pop" role="dialog" aria-label="Models running on this device" hidden>
+        <h2>Running on this device</h2>
+        <div id="model-rows"></div>
+        <div class="popover-foot"><span>Accelerator <b id="device">—</b></span><span>Total <b id="total-size">—</b></span></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero column" id="hero">
+      <p class="eyebrow"><b>Shamwari</b> · Shona for “friend”</p>
+      <h1 class="headline">Hi, I’m Shamwari.<br><span class="muted">Your on-device friend who can </span><span class="rotator" id="rotator">listen</span><span class="muted">.</span></h1>
+    </section>
+    <div class="thread column" id="thread" aria-live="polite"></div>
+  </main>
+
+  <div class="dock" id="dock">
+    <div class="column">
+      <form class="composer" id="composer">
+        <div class="attachment" id="attachment" hidden>
+          <img id="attachment-img" alt="">
+          <div><b>Image attached</b><span>SmolVLM will take a look</span></div>
+          <button type="button" class="icon-btn sm" id="attachment-remove" aria-label="Remove image" data-icon="x"></button>
+        </div>
+        <label for="input" class="sr-only">Message Shamwari</label>
+        <textarea id="input" rows="1" placeholder="Ask anything, or tap the mic and talk"></textarea>
+        <div class="recorder" id="recorder" hidden>
+          <span class="dot"></span><span class="rec-label">Listening</span>
+          <div class="meter" id="meter"></div>
+          <span class="rec-time" id="rec-time">0:00</span>
+        </div>
+        <div class="composer-bar">
+          <div>
+            <button type="button" class="icon-btn" id="attach" aria-label="Attach an image" title="Attach an image" data-icon="image"></button>
+            <button type="button" class="chip" id="voice-toggle" aria-pressed="true" title="Read replies aloud" data-icon="speaker"><span>Voice<span class="label-wide"> replies</span></span></button>
+            <button type="button" class="chip" id="agent-toggle" aria-pressed="true" title="Let Shamwari use the terminal, files and webcam" data-icon="bolt"><span>Agent</span></button>
+            <select class="chip" id="lang-select" aria-label="Language" title="Chat language (Shona and Ndebele chat without the agent)"><option value="en">English</option><option value="sn">chiShona</option><option value="nd">isiNdebele</option></select>
+          </div>
+          <div>
+            <button type="button" class="icon-btn" id="mic" aria-label="Talk" title="Talk (Esc cancels)" data-icon="mic"></button>
+            <button type="submit" class="btn-primary" id="send" aria-label="Send" data-icon="arrow-up" disabled></button>
+          </div>
+        </div>
+        <input type="file" id="file" accept="image/*" hidden>
+      </form>
+
+      <div class="cards" id="cards">
+        <button class="card" data-action="prompt" data-prompt="Explain how solar panels turn sunlight into electricity, in simple terms.">
+          <span class="card-index">01 · <b>Think</b></span>
+          <span class="card-title">Ask me anything</span>
+          <span class="card-text">Explain, write, plan or brainstorm.</span>
+          <span class="card-meta" data-role="text"></span>
+          <span class="card-arrow" data-icon="arrow-right"></span>
+        </button>
+        <button class="card" data-action="attach">
+          <span class="card-index">02 · <b>See</b></span>
+          <span class="card-title">Show me a photo</span>
+          <span class="card-text">Drop, paste or pick an image and ask about it.</span>
+          <span class="card-meta" data-role="vision"></span>
+          <span class="card-arrow" data-icon="arrow-right"></span>
+        </button>
+        <button class="card" data-action="mic">
+          <span class="card-index">03 · <b>Listen</b></span>
+          <span class="card-title">Just talk</span>
+          <span class="card-text">Tap the mic and speak. I’ll write it down and reply.</span>
+          <span class="card-meta" data-role="stt"></span>
+          <span class="card-arrow" data-icon="arrow-right"></span>
+        </button>
+        <button class="card" data-action="greet">
+          <span class="card-index">04 · <b>Speak</b></span>
+          <span class="card-title">Hear my voice</span>
+          <span class="card-text">Every answer can be read aloud, right here.</span>
+          <span class="card-meta" data-role="tts"></span>
+          <span class="card-arrow" data-icon="arrow-right"></span>
+        </button>
+        <button class="card" data-action="prompt" data-agent="true" data-prompt="What files are in my workspace? Give me a short overview.">
+          <span class="card-index">05 · <b>Do</b></span>
+          <span class="card-title">Get things done</span>
+          <span class="card-text">Run commands and manage files. I ask before anything risky.</span>
+          <span class="card-meta" id="card-shell"><span class="dot ok"></span>Terminal · workspace</span>
+          <span class="card-arrow" data-icon="arrow-right"></span>
+        </button>
+        <button class="card" data-action="webcam">
+          <span class="card-index">06 · <b>Look</b></span>
+          <span class="card-title">Show me something</span>
+          <span class="card-text">Hold it up to your webcam and ask what I see.</span>
+          <span class="card-meta" id="card-webcam"><span class="dot"></span>Webcam</span>
+          <span class="card-arrow" data-icon="arrow-right"></span>
+        </button>
+      </div>
+
+      <p class="fineprint">Runs entirely on this computer. Small models can make mistakes.</p>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+  <header class="drawer-head">
+    <h2 id="drawer-title">Settings</h2>
+    <button class="icon-btn" id="drawer-close" aria-label="Close settings" data-icon="x"></button>
+  </header>
+  <div class="drawer-body">
+    <section aria-labelledby="webcam-title">
+      <div class="section-head">
+        <h3 id="webcam-title">Webcam</h3>
+        <p>Shamwari takes a photo when you ask what it can see. The webcam is on only while it does, or while the preview is open.</p>
+      </div>
+      <div class="webcam-view" id="webcam-view" data-icon="camera">
+        <video id="webcam-video" muted playsinline hidden aria-label="Webcam preview"></video>
+        <span class="live-badge" id="webcam-live" hidden>LIVE</span>
+      </div>
+      <p class="webcam-status" id="webcam-status" role="status"></p>
+      <label class="field"><span>Camera</span><select id="webcam-select"></select></label>
+      <div class="form-actions">
+        <button type="button" class="btn ghost" id="webcam-preview">Turn on preview</button>
+      </div>
+    </section>
+    <section aria-labelledby="agent-title">
+      <div class="section-head">
+        <h3 id="agent-title">Agent</h3>
+        <p>Terminal and files, with you in control.</p>
+      </div>
+      <form class="row-inline" id="ws-form">
+        <label class="field"><span>Workspace folder</span><input id="ws-input" class="mono" spellcheck="false"></label>
+        <button type="submit" class="btn ghost" id="ws-save">Save</button>
+      </form>
+      <p class="hint">Commands run here with <b id="shell-name">the system shell</b>, and relative file paths start here.</p>
+      <p class="form-error" id="ws-error" role="alert" hidden></p>
+      <label class="switch">
+        <input type="checkbox" id="ask-every"><span class="track"></span>
+        <span><b>Ask before every command</b><small>Even when this is off, Shamwari asks before deleting, overwriting, installing, running programs, using the network or reading secrets. Commands that could wipe the system are always blocked.</small></span>
+      </label>
+    </section>
+  </div>
+</aside>
+
+<div class="dropzone" id="dropzone" aria-hidden="true"><div><b>Drop your image</b><span>Shamwari will look at it with SmolVLM</span></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const app = $("app"), thread = $("thread"), input = $("input"), sendBtn = $("send"), micBtn = $("mic");
+
+// ---- icons (24px grid, 1.75 stroke) --------------------------------------
+const ICONS = {
+  image: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="9" cy="9" r="1.75"/><path d="M20.5 15l-4.5-4.5L5.5 20.5"/>',
+  mic: '<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',
+  "arrow-up": '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  "arrow-right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  speaker: '<path d="M11 5 6.5 9H3.5v6h3L11 19z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6a8.5 8.5 0 0 1 0 12"/>',
+  copy: '<rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  terminal: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  file: '<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/>',
+  pencil: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>',
+  camera: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  shield: '<path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+  alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/>',
+  ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  trash: '<path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/>',
+  refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5V9H15"/>',
+  live: '<circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
+  bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
+};
+const icon = (name, cls = "") =>
+  `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+const MARK = '<svg class="mark" viewBox="0 0 30 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="currentColor"/><circle cx="20" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+const EQ = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+document.querySelectorAll("[data-icon]").forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
+
+// ---- helpers ---------------------------------------------------------------
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const secs = (ms) => (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + " s";
+const fmtSize = (mb) => (mb >= 1000 ? (mb / 1000).toFixed(1) + " GB" : mb + " MB");
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+const nearBottom = () => window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
+const toBottom = () => window.scrollTo({ top: document.body.scrollHeight });
+window.addEventListener("scroll", () => $("topbar").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
+
+// Tiny markdown: paragraphs, lists, headings, code, bold, italics. Input is escaped first.
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1<em>$2</em>");
+}
+function blocks(text) {
+  let out = "", para = [], list = null;
+  const flushPara = () => { if (para.length) { out += `<p>${para.map(inline).join("<br>")}</p>`; para = []; } };
+  const flushList = () => {
+    if (!list) return;
+    const start = list.tag === "ol" && list.start !== 1 ? ` start="${list.start}"` : "";
+    out += `<${list.tag}${start}>${list.items.map((i) => `<li>${inline(i)}</li>`).join("")}</${list.tag}>`;
+    list = null;
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trimEnd();
+    let m;
+    // Blank lines end paragraphs but not lists: models often put a blank line between list items.
+    if (!line.trim()) flushPara();
+    else if ((m = line.match(/^\s*#{1,6}\s+(.*)$/))) { flushPara(); flushList(); out += `<h3>${inline(m[1])}</h3>`; }
+    else if ((m = line.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/))) {
+      const tag = m[1] ? "ol" : "ul";
+      flushPara();
+      if (list?.tag !== tag) { flushList(); list = { tag, start: +m[1] || 1, items: [] }; }
+      list.items.push(m[2]);
+    }
+    else if (list && /^\s{2,}\S/.test(raw)) list.items[list.items.length - 1] += " " + line.trim();
+    else { flushList(); para.push(line); }
+  }
+  flushPara(); flushList();
+  return out;
+}
+function markdown(src, streaming) {
+  let html = src.split("```").map((part, i) => {
+    if (i % 2 === 0) return blocks(part);
+    const nl = part.indexOf("\n");
+    return `<pre><code>${esc((nl >= 0 ? part.slice(nl + 1) : part).replace(/\n$/, ""))}</code></pre>`;
+  }).join("");
+  if (streaming) {
+    const caret = '<span class="caret"></span>';
+    const m = html.match(/(<\/(?:p|li|h3|code)>(?:<\/(?:ul|ol|pre)>)?)$/);
+    html = m ? html.slice(0, m.index) + caret + m[1] : html + caret;
+  }
+  return html;
+}
+
+// ---- models / status ---------------------------------------------------------
+const ROLE_NAMES = { text: "Think", vision: "See", stt: "Listen", tts: "Speak" };
+fetch("/api/health").then((r) => r.json()).then((h) => {
+  $("status-dot").className = "dot ok";
+  $("status-text").textContent = "On-device";
+  $("device").textContent = h.device;
+  let total = 0;
+  $("model-rows").innerHTML = Object.entries(h.models).map(([role, m]) => {
+    total += m.size_mb;
+    return `<div class="model-row"><span class="model-role">${ROLE_NAMES[role]}</span>
+      <span><span class="model-name">${esc(m.label)}</span><span class="model-file">${esc(m.file)}</span></span>
+      <span class="model-size">${fmtSize(m.size_mb)}</span></div>`;
+  }).join("");
+  $("total-size").textContent = fmtSize(total);
+  document.querySelectorAll(".card-meta[data-role]").forEach((el) => {
+    const m = h.models[el.dataset.role];
+    el.innerHTML = `<span class="dot ok"></span>${esc(m.label)} · ${fmtSize(m.size_mb)}`;
+  });
+}).catch(() => {
+  $("status-dot").className = "dot";
+  $("status-text").textContent = "Offline";
+  toast("Can’t reach the Shamwari server. Is start.bat running?");
+});
+
+const statusBtn = $("status-btn"), pop = $("models-pop");
+function setPopover(open) { pop.hidden = !open; statusBtn.setAttribute("aria-expanded", open); }
+statusBtn.onclick = (e) => { e.stopPropagation(); setPopover(pop.hidden); };
+document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target)) setPopover(false); });
+
+// ---- hero word rotator --------------------------------------------------------
+const WORDS = ["listen", "see", "think", "speak", "get things done", "look through your webcam"];
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  let w = 0;
+  const rot = $("rotator");
+  setInterval(() => {
+    if (app.dataset.state !== "empty") return;
+    rot.classList.add("out");
+    setTimeout(() => { w = (w + 1) % WORDS.length; rot.textContent = WORDS[w]; rot.classList.remove("out"); }, 170);
+  }, 2200);
+}
+
+// ---- composer ------------------------------------------------------------------
+let history = [];          // [{role, content}] sent to the server
+let rec = null;            // active recording state
+let pendingImage = null;   // data URL
+let busy = false;
+
+function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 200) + "px"; }
+let controller = null;      // AbortController for the running request (the Stop button)
+function refreshSend() {
+  const stop = busy && !!controller;
+  sendBtn.disabled = stop ? false : busy || !!rec || (!input.value.trim() && !pendingImage);
+  const mode = stop ? "stop" : "send";
+  if (sendBtn.dataset.mode !== mode) {
+    sendBtn.dataset.mode = mode;
+    sendBtn.innerHTML = icon(stop ? "stop" : "arrow-up");
+    sendBtn.setAttribute("aria-label", stop ? "Stop" : "Send");
+  }
+}
+input.addEventListener("input", () => { autosize(); refreshSend(); });
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$("composer").addEventListener("submit", (e) => { e.preventDefault(); busy && controller ? controller.abort() : send(); });
+
+// Voice replies + Agent toggles, remembered in this browser.
+const voiceToggle = $("voice-toggle"), agentToggle = $("agent-toggle");
+for (const [btn, key] of [[voiceToggle, "shamwari.voice"], [agentToggle, "shamwari.agent"]]) {
+  try { const saved = localStorage.getItem(key); if (saved !== null) btn.setAttribute("aria-pressed", saved); } catch {}
+  btn.onclick = () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", on);
+    try { localStorage.setItem(key, on); } catch {}
+  };
+}
+// Language: English (default), chiShona or isiNdebele. Shona/Ndebele chat runs without the agent's tools.
+const langSelect = $("lang-select");
+try { const saved = localStorage.getItem("shamwari.lang"); if (saved && [...langSelect.options].some((o) => o.value === saved)) langSelect.value = saved; } catch {}
+const lang = () => langSelect.value;
+langSelect.onchange = async () => {
+  try { localStorage.setItem("shamwari.lang", langSelect.value); } catch {}
+  if (langSelect.value === "en") return;
+  try {
+    const h = await (await fetch("/api/health")).json();
+    const l = h.languages?.[langSelect.value];
+    const missing = l ? ["chat", "stt", "tts"].filter((k) => !l[k]).map((k) => ({ chat: "chat", stt: "speech input", tts: "voice replies" })[k]) : [];
+    if (missing.length) toast(`${l.name}: ${missing.join(", ")} not installed yet (replies will be text only where missing).`);
+  } catch {}
+};
+const voiceOn = () => voiceToggle.getAttribute("aria-pressed") === "true";
+const agentOn = () => agentToggle.getAttribute("aria-pressed") === "true";
+
+// Images: pick, paste or drop.
+$("attach").onclick = () => $("file").click();
+$("file").onchange = (e) => { if (e.target.files[0]) attachImage(e.target.files[0]); e.target.value = ""; };
+$("attachment-remove").onclick = clearImage;
+input.addEventListener("paste", (e) => {
+  const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith("image/"));
+  if (file) { e.preventDefault(); attachImage(file); }
+});
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+window.addEventListener("dragenter", (e) => { if (hasFiles(e)) { dragDepth++; $("dropzone").classList.add("show"); } });
+window.addEventListener("dragleave", (e) => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $("dropzone").classList.remove("show"); } });
+window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; $("dropzone").classList.remove("show");
+  const file = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"));
+  file ? attachImage(file) : toast("That isn’t an image Shamwari can look at.");
+});
+
+async function attachImage(file) {
+  pendingImage = await downscale(file, 768);
+  $("attachment-img").src = pendingImage;
+  $("attachment").hidden = false;
+  refreshSend();
+  input.focus();
+}
+function clearImage() { pendingImage = null; $("attachment").hidden = true; refreshSend(); }
+function downscale(file, max) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.9));
+    };
+    img.onerror = () => { toast("Couldn’t read that image."); reject(); };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ---- chat ------------------------------------------------------------------------
+function setState(state) {
+  app.dataset.state = state;
+  $("new-chat").hidden = state === "empty";
+}
+
+// ---- agent timeline --------------------------------------------------------------
+const TOOL_ICONS = { run_command: "terminal", list_directory: "folder", read_file: "file", write_file: "pencil", delete_file: "trash", look_at_webcam: "camera" };
+const COLLAPSE_WHEN_DONE = new Set(["list_directory", "read_file", "write_file"]);
+const thinking = (label) => `<span class="thinking"><span class="dots"><i></i><i></i><i></i></span>${label}</span>`;
+const dur = (s) => (s < 10 ? s.toFixed(1) : Math.round(s)) + " s";
+
+function toolCard(ev) {
+  const el = document.createElement("div");
+  el.className = "tool";
+  el.dataset.name = ev.name;
+  el.innerHTML = `
+    <button class="tool-head" type="button" aria-expanded="true">
+      <span class="tool-icon">${icon(TOOL_ICONS[ev.name] || "bolt")}</span>
+      <span class="tool-title">${esc(ev.title)}</span>
+      <span class="tool-detail" title="${esc(ev.detail || "")}">${esc(ev.detail || "")}</span>
+      <span class="tool-state"></span>${icon("chevron", "chev")}
+    </button>
+    <div class="tool-body"></div>`;
+  const body = el.querySelector(".tool-body");
+  if (ev.name === "look_at_webcam") {  // the description repeats in the answer, so keep it to 3 lines until tapped
+    body.innerHTML = '<p class="tool-text out clamp" title="Show the full description"></p>';
+    body.querySelector(".out").onclick = (e) => e.currentTarget.classList.toggle("clamp");
+  } else {
+    const preview = ev.name === "write_file" && typeof ev.args?.content === "string" ? ev.args.content.slice(0, 4000) + "\n" : "";
+    body.innerHTML = `<pre class="terminal">${ev.name === "run_command" ? `<span class="cmd">${esc(ev.detail)}</span>\n` : ""}<span class="out">${esc(preview)}</span></pre>`;
+  }
+  el.querySelector(".tool-head").onclick = () => setOpen(el, el.dataset.open !== "true");
+  setOpen(el, true);
+  setToolStatus(el, "running");
+  return el;
+}
+function setOpen(el, open) {
+  el.dataset.open = open;
+  el.querySelector(".tool-head").setAttribute("aria-expanded", open);
+}
+function setToolStatus(el, status, label = "") {
+  el.dataset.status = status;
+  const parts = {
+    running: '<span class="spinner"></span><span>Running</span>',
+    approval: `${icon("shield")}<span>Needs your OK</span>`,
+    ok: `${icon("check")}<span>${esc(label)}</span>`,
+    error: `${icon("alert")}<span>${esc(label || "Failed")}</span>`,
+    denied: `${icon("ban")}<span>Denied</span>`,
+    blocked: `${icon("ban")}<span>Blocked</span>`,
+    stopped: `${icon("ban")}<span>Stopped</span>`,
+  };
+  el.querySelector(".tool-state").innerHTML = parts[status];
+}
+function appendOutput(el, text) {
+  const out = el.querySelector(".out");
+  if (out.textContent.length > 200000) return;
+  out.textContent += text;
+  const term = el.querySelector(".terminal");
+  if (term) term.scrollTop = term.scrollHeight;
+}
+function showApproval(el, ev) {
+  setToolStatus(el, "approval");
+  setOpen(el, true);
+  const panel = document.createElement("div");
+  panel.className = "approval";
+  panel.innerHTML = `<p><b>Allow Shamwari to do this?</b><span>${esc(ev.reason)}</span></p>
+    <div class="actions"><button class="btn ghost" data-a="deny">Deny</button><button class="btn primary" data-a="allow">${icon("check")}Allow</button></div>`;
+  el.querySelector(".tool-body").prepend(panel);
+  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  panel.querySelector('[data-a="allow"]').focus({ preventScroll: true });
+  panel.querySelectorAll("button").forEach((b) => (b.onclick = async () => {
+    panel.querySelectorAll("button").forEach((x) => (x.disabled = true));
+    try {
+      const res = await fetch("/api/agent/approve", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approval_id: ev.approval_id, approved: b.dataset.a === "allow" }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail);
+    } catch (err) {
+      toast("Couldn’t send your answer: " + err.message);
+      panel.querySelectorAll("button").forEach((x) => (x.disabled = false));
+    }
+  }));
+}
+function finishTool(el, ev) {
+  el.querySelector(".approval")?.remove();
+  setToolStatus(el, ev.status, ev.status === "ok" ? dur(ev.duration) : ev.summary);
+  const term = el.querySelector(".terminal");
+  if (el.dataset.name === "run_command" && term && ev.exit_code != null) {
+    term.insertAdjacentHTML("beforeend", `<span class="exit${ev.exit_code === 0 ? "" : " bad"}">exit ${ev.exit_code} · ${dur(ev.duration)}</span>`);
+  }
+  if (ev.status === "blocked") {
+    el.querySelector(".tool-body").insertAdjacentHTML("afterbegin", `<p class="tool-text">Blocked for safety: ${esc(ev.summary)}.</p>`);
+  }
+  if (ev.status === "ok" && COLLAPSE_WHEN_DONE.has(el.dataset.name)) setOpen(el, false);
+}
+
+async function send() {
+  const text = input.value.trim();
+  if (busy || rec || (!text && !pendingImage)) return;
+  const content = text || "What is in this image?";
+  const image = pendingImage, useAgent = agentOn();
+  input.value = ""; autosize(); clearImage();
+  setState("chat");
+  const start = history.length;  // where this turn begins, to roll back if it produces nothing
+  history.push({ role: "user", content });
+
+  const turn = document.createElement("article");
+  turn.className = "turn";
+  turn.innerHTML = `
+    ${image ? `<figure class="turn-image"><img src="${image}" alt="Image you shared"></figure>` : ""}
+    <h2 class="query${content.length > 120 ? " long" : ""}">${esc(content)}</h2>
+    <div class="steps" hidden></div>
+    <div class="answer-head">${MARK}<span>Shamwari</span></div>
+    <div class="answer prose">${thinking(image ? "Looking at your image" : "Thinking")}</div>`;
+  thread.appendChild(turn);
+  const answer = turn.querySelector(".answer"), steps = turn.querySelector(".steps");
+  turn.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  busy = true; controller = new AbortController(); refreshSend();
+  const t0 = performance.now();
+  const cards = {};
+  let reply = "", error = null, aborted = false, turnMessages = null, toolCount = 0;
+
+  const handle = (ev) => {
+    const stick = nearBottom();
+    switch (ev.type) {
+      case "vision":
+        history[history.length - 1].content = ev.user_content;  // keep image context for follow-ups
+        steps.insertAdjacentHTML("beforebegin",
+          `<details class="step" open><summary>${icon("eye")}<span>Seen by SmolVLM · ${secs(performance.now() - t0)}</span>${icon("chevron", "chev")}</summary><p>${esc(ev.text)}</p></details>`);
+        answer.innerHTML = thinking("Thinking");
+        break;
+      case "delta":
+        reply += ev.text;
+        answer.innerHTML = markdown(reply, true);
+        break;
+      case "note":     // the model "thought aloud" before using tools
+      case "retract":  // the answer failed the agent's self-check
+        reply = "";
+        steps.hidden = false;
+        steps.insertAdjacentHTML("beforeend", `<p class="thought">${esc(ev.text)}</p>`);
+        answer.innerHTML = thinking("Working");
+        break;
+      case "tool_start":
+        toolCount++;
+        steps.hidden = false;
+        cards[ev.id] = toolCard(ev);
+        steps.appendChild(cards[ev.id]);
+        answer.innerHTML = thinking("Working");
+        break;
+      case "approval": showApproval(cards[ev.id], ev); return;
+      case "approval_result":
+        cards[ev.id]?.querySelector(".approval")?.remove();
+        if (ev.approved) setToolStatus(cards[ev.id], "running");
+        break;
+      case "tool_output": if (cards[ev.id]) appendOutput(cards[ev.id], ev.text); break;
+      case "tool_image":
+        cards[ev.id]?.querySelector(".tool-body").insertAdjacentHTML("afterbegin",
+          `<figure class="tool-frame"><img src="${ev.image}" alt="Photo from ${esc(ev.label)}"><figcaption>${esc(ev.label)}${ev.width ? ` · ${ev.width}×${ev.height}` : ""} · just now</figcaption></figure>`);
+        cards[ev.id].querySelector(".out").textContent = "";
+        break;
+      case "tool_end": if (cards[ev.id]) finishTool(cards[ev.id], ev); break;
+      case "webcam_request": answerWebcam(ev, cards[ev.id]); break;
+      case "messages": turnMessages = ev.messages; break;
+      case "error": error = ev.text; break;
+    }
+    if (stick) toBottom();
+  };
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history, image, agent: useAgent && lang() === "en", lang: lang() }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        handle(JSON.parse(buf.slice(0, nl)));
+        buf = buf.slice(nl + 1);
+      }
+    }
+  } catch (err) {
+    if (err.name === "AbortError") aborted = true;
+    else error = String(err.message || err);
+  }
+  busy = false; controller = null; refreshSend();
+
+  for (const el of Object.values(cards)) {
+    if (el.dataset.status === "running" || el.dataset.status === "approval") {
+      el.querySelector(".approval")?.remove();
+      setToolStatus(el, "stopped");
+    }
+  }
+  answer.innerHTML = reply ? markdown(reply, false) : "";
+  if (aborted) answer.insertAdjacentHTML("beforeend", '<p class="note">Stopped.</p>');
+  if (error) {
+    answer.insertAdjacentHTML("beforeend", `<p class="note">Something went wrong: ${esc(error)}</p>`);
+    toast("Shamwari hit a problem. Try again in a moment.");
+  }
+  if (!reply) { history.length = start; return; }
+
+  history.push(...(turnMessages || [{ role: "assistant", content: reply }]));
+  const foot = document.createElement("div");
+  foot.className = "answer-foot";
+  foot.innerHTML = `
+    <button class="chip" data-act="listen">${icon("speaker")}<span>Listen</span></button>
+    <button class="chip" data-act="copy">${icon("copy")}<span>Copy</span></button>
+    <span class="meta">${secs(performance.now() - t0)}${toolCount ? ` · ${toolCount} step${toolCount > 1 ? "s" : ""}` : ""} · on-device</span>`;
+  turn.appendChild(foot);
+  const listen = foot.querySelector('[data-act="listen"]');
+  listen.onclick = () => player.toggle(reply, listen);
+  const copy = foot.querySelector('[data-act="copy"]');
+  copy.onclick = async () => {
+    await navigator.clipboard.writeText(reply);
+    copy.innerHTML = `${icon("check")}<span>Copied</span>`;
+    setTimeout(() => (copy.innerHTML = `${icon("copy")}<span>Copy</span>`), 1600);
+  };
+  if (nearBottom()) toBottom();
+  if (voiceOn()) player.play(reply, listen);
+}
+
+function newChat() {
+  controller?.abort();
+  player.stop();
+  history = []; thread.innerHTML = "";
+  setState("empty");
+  window.scrollTo({ top: 0 });
+  input.focus();
+}
+$("new-chat").onclick = newChat;
+
+// ---- text-to-speech -------------------------------------------------------------
+const player = {
+  audio: null, owner: null, token: 0,
+  setOwner(btn, mode) {
+    if (!btn) return;
+    const label = { idle: "Listen", loading: "Preparing", playing: "Stop" }[mode];
+    btn.innerHTML = (mode === "playing" ? EQ : icon("speaker")) + `<span>${label}</span>`;
+    btn.setAttribute("aria-pressed", mode === "playing");
+  },
+  stop() {
+    this.token++;
+    if (this.audio) { this.audio.pause(); this.audio = null; }
+    this.setOwner(this.owner, "idle");
+    this.owner = null;
+  },
+  toggle(text, btn) { this.owner === btn ? this.stop() : this.play(text, btn); },
+  async play(text, btn) {
+    this.stop();
+    const token = this.token;
+    this.owner = btn; this.setOwner(btn, "loading");
+    try {
+      const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: lang() }) });
+      if (!res.ok) throw new Error(await res.text());
+      const blob = await res.blob();
+      if (token !== this.token) return;  // stopped or replaced while loading
+      const audio = new Audio(URL.createObjectURL(blob));
+      this.audio = audio;
+      audio.onended = () => { if (token === this.token) this.stop(); };
+      await audio.play();
+      this.setOwner(btn, "playing");
+    } catch (err) {
+      if (token !== this.token) return;
+      this.stop();
+      toast("Couldn’t play the voice reply.");
+    }
+  },
+};
+
+// ---- speech-to-text -------------------------------------------------------------
+const BARS = 64;
+$("meter").innerHTML = "<i></i>".repeat(BARS);
+const bars = [...$("meter").children];
+
+async function startRecording() {
+  if (busy || rec) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (err) { toast("Microphone unavailable. Check the browser’s permission."); return; }
+  player.stop();
+  const ctx = new AudioContext();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const recorder = new MediaRecorder(stream);
+  rec = { stream, ctx, analyser, recorder, chunks: [], start: performance.now(), levels: Array(BARS).fill(0), cancelled: false };
+  recorder.ondataavailable = (e) => rec?.chunks.push(e.data);
+  recorder.onstop = () => finishRecording();
+  recorder.start();
+
+  input.hidden = true; $("recorder").hidden = false;
+  micBtn.classList.add("recording");
+  micBtn.innerHTML = icon("stop");
+  micBtn.setAttribute("aria-label", "Stop and send");
+  refreshSend();
+  drawMeter();
+}
+
+function drawMeter() {
+  if (!rec) return;
+  const data = new Uint8Array(rec.analyser.fftSize);
+  rec.analyser.getByteTimeDomainData(data);
+  let sum = 0;
+  for (const v of data) sum += ((v - 128) / 128) ** 2;
+  rec.levels.push(Math.min(1, Math.sqrt(sum / data.length) * 4));
+  rec.levels.shift();
+  bars.forEach((b, i) => (b.style.height = 3 + rec.levels[i] * 29 + "px"));
+  const s = Math.floor((performance.now() - rec.start) / 1000);
+  $("rec-time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  rec.raf = requestAnimationFrame(drawMeter);
+}
+
+function stopRecording(cancel = false) {
+  if (!rec) return;
+  rec.cancelled = cancel;
+  rec.recorder.stop();
+}
+
+async function finishRecording() {
+  const { stream, ctx, chunks, recorder, cancelled, raf } = rec;
+  cancelAnimationFrame(raf);
+  stream.getTracks().forEach((t) => t.stop());
+  ctx.close();
+  rec = null;
+  $("recorder").hidden = true; input.hidden = false;
+  micBtn.classList.remove("recording");
+  micBtn.innerHTML = icon("mic");
+  micBtn.setAttribute("aria-label", "Talk");
+  refreshSend();
+  if (cancelled) return;
+
+  input.placeholder = "Transcribing…";
+  const fd = new FormData();
+  fd.append("file", new Blob(chunks, { type: recorder.mimeType }), "speech.webm");
+  fd.append("lang", lang());
+  try {
+    const res = await fetch("/api/stt", { method: "POST", body: fd });
+    if (!res.ok) throw new Error(await res.text());
+    const { text } = await res.json();
+    if (!text) { toast("I didn’t catch that. Try again?"); return; }
+    input.value = (input.value ? input.value + " " : "") + text;
+    autosize(); refreshSend();
+    send();
+  } catch (err) {
+    toast("Couldn’t transcribe that recording.");
+  } finally {
+    input.placeholder = "Ask anything, or tap the mic and talk";
+  }
+}
+
+micBtn.onclick = () => (rec ? stopRecording() : startRecording());
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (rec) stopRecording(true);
+  else if (!$("drawer").hidden) closeDrawer();
+  else if (!pop.hidden) setPopover(false);
+  else player.stop();
+});
+
+// ---- settings ----------------------------------------------------------------------
+async function api(path, options = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+  return data;
+}
+async function loadSettings() {
+  try {
+    const s = await api("/api/settings");
+    $("ws-input").value = s.agent.workspace;
+    $("ask-every").checked = !!s.agent.ask_every_command;
+    $("shell-name").textContent = s.agent.shell;
+    $("card-shell").innerHTML = `<span class="dot ok"></span>${esc(s.agent.shell)} · workspace`;
+  } catch { /* the health check already reports an offline server */ }
+}
+
+// ---- webcam ------------------------------------------------------------------------
+// The browser owns the webcam. When the agent wants to look, the server sends a webcam_request and this page
+// takes a photo and posts it back. The webcam is on only while that happens or while the preview is open.
+const WEBCAM_KEY = "shamwari.webcam";
+const webcam = { stream: null, state: "off", error: "", preview: false, users: 0, opening: null };
+const captureVideo = Object.assign(document.createElement("video"), { muted: true, playsInline: true, className: "capture-video" });
+captureVideo.setAttribute("aria-hidden", "true");
+document.body.appendChild(captureVideo);  // kept in the page (not display:none) so the browser keeps decoding it
+const WEBCAM_TEXT = {
+  off: "Ready. The webcam turns on only when Shamwari looks, or while the preview is on.",
+  starting: "Turning on the webcam…",
+  on: "Webcam on",
+  unsupported: "This browser can’t use a webcam on this page.",
+};
+const cleanLabel = (label) => (label || "").replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, "");
+const savedWebcam = () => { try { return localStorage.getItem(WEBCAM_KEY) || ""; } catch { return ""; } };
+
+function setWebcam(state, error = "") {
+  webcam.state = state; webcam.error = error;
+  const bad = !["off", "starting", "on"].includes(state);
+  const text = error || WEBCAM_TEXT[state];
+  $("webcam-dot").className = "dot" + (state === "on" ? " ok" : state === "starting" ? " wait" : bad ? " bad" : "");
+  $("webcam-dot").hidden = state === "off";
+  $("webcam-btn").title = `Webcam: ${text}`;
+  $("webcam-status").textContent = text;
+  $("webcam-status").classList.toggle("bad", bad);
+  $("card-webcam").innerHTML = `<span class="dot${bad ? " bad" : " ok"}"></span>${bad ? "Webcam unavailable" : "Webcam · photo on request"}`;
+}
+function webcamError(err) {
+  const name = err?.name || "";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return ["blocked", "Webcam access is blocked. Allow the camera for this page (camera icon in the address bar), then try again."];
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return ["none", "No webcam found. Plug one in, then try again."];
+  if (name === "NotReadableError" || name === "AbortError")
+    return ["busy", "The webcam is in use by another app, or it didn’t start. Close other camera apps and try again."];
+  return ["error", `The webcam didn’t start (${err?.message || name || "unknown error"}).`];
+}
+function openWebcam() {
+  if (webcam.stream?.active) return Promise.resolve();
+  return (webcam.opening ||= startWebcam().finally(() => { webcam.opening = null; }));
+}
+async function startWebcam() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setWebcam("unsupported");
+    throw new Error(WEBCAM_TEXT.unsupported);
+  }
+  setWebcam("starting");
+  const id = savedWebcam();
+  try {
+    webcam.stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { ...(id ? { deviceId: { ideal: id } } : {}), width: { ideal: 1280 }, height: { ideal: 720 } } });
+  } catch (err) {
+    const [state, msg] = webcamError(err);
+    setWebcam(state, msg);
+    throw new Error(msg);
+  }
+  captureVideo.srcObject = webcam.stream;
+  await captureVideo.play().catch(() => {});
+  for (let i = 0; i < 50 && !captureVideo.videoWidth; i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 600));  // let auto-exposure settle so the first photo isn't dark
+  setWebcam("on");
+  listWebcams();  // names are only available once the user has allowed the camera
+}
+function closeWebcam() {
+  if (webcam.preview || webcam.users || webcam.opening) return;
+  webcam.stream?.getTracks().forEach((t) => t.stop());
+  webcam.stream = null;
+  captureVideo.srcObject = null;
+  if (webcam.state === "on") setWebcam("off");
+}
+async function takePhoto() {
+  await openWebcam();
+  const w = captureVideo.videoWidth, h = captureVideo.videoHeight;
+  if (!w) throw new Error("The webcam turned on but sent no picture.");
+  const scale = Math.min(1, 1280 / w);
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  c.getContext("2d").drawImage(captureVideo, 0, 0, c.width, c.height);
+  return { image: c.toDataURL("image/jpeg", 0.85), width: c.width, height: c.height,
+           label: cleanLabel(webcam.stream.getVideoTracks()[0]?.label) || "Webcam" };
+}
+async function answerWebcam(ev, card) {  // the agent asked for a photo (see webcam_request in app/agent.py)
+  webcam.users++;
+  const hint = setTimeout(() => {  // the browser is probably asking for permission
+    if (webcam.state === "starting" && card) appendOutput(card, "\nIf your browser asks, allow the camera.");
+  }, 1500);
+  let body;
+  try {
+    body = { request_id: ev.request_id, ...(await takePhoto()) };
+  } catch (err) {
+    body = { request_id: ev.request_id, error: err.message };
+  } finally {
+    clearTimeout(hint);
+    webcam.users--;
+    closeWebcam();
+  }
+  await fetch("/api/agent/frame", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => {});  // the turn may have been stopped meanwhile
+}
+async function listWebcams() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  const cams = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "videoinput");
+  const sel = $("webcam-select");
+  const current = webcam.stream?.getVideoTracks()[0]?.getSettings().deviceId || savedWebcam();
+  sel.innerHTML = cams.length
+    ? cams.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(cleanLabel(d.label) || `Camera ${i + 1}`)}</option>`).join("")
+    : '<option value="">No webcam found</option>';
+  if (cams.some((d) => d.deviceId === current)) sel.value = current;
+  sel.disabled = cams.length < 2;
+  if (!cams.length && webcam.state === "off") setWebcam("none", "No webcam found. Plug one in, then try again.");
+  else if (cams.length && webcam.state === "none") setWebcam("off");
+}
+function renderPreview() {
+  const on = webcam.preview && !!webcam.stream?.active;
+  const v = $("webcam-video");
+  if (on && v.srcObject !== webcam.stream) { v.srcObject = webcam.stream; v.play().catch(() => {}); }
+  if (!on) v.srcObject = null;
+  v.hidden = !on;
+  $("webcam-live").hidden = !on;
+  $("webcam-preview").textContent = webcam.preview ? "Turn off preview" : "Turn on preview";
+}
+async function setPreview(on) {
+  webcam.preview = on;
+  renderPreview();
+  if (on) {
+    try { await openWebcam(); } catch { webcam.preview = false; }
+  } else closeWebcam();
+  renderPreview();
+}
+$("webcam-preview").onclick = () => setPreview(!webcam.preview);
+$("webcam-select").onchange = async (e) => {
+  try { localStorage.setItem(WEBCAM_KEY, e.target.value); } catch { /* storage unavailable */ }
+  if (!webcam.stream) return;
+  webcam.stream.getTracks().forEach((t) => t.stop());  // switch cameras now
+  webcam.stream = null;
+  try { await openWebcam(); } catch { webcam.preview = false; }
+  renderPreview();
+};
+navigator.mediaDevices?.addEventListener?.("devicechange", listWebcams);
+navigator.permissions?.query({ name: "camera" }).then((p) => {
+  const apply = () => {
+    if (p.state === "denied") setWebcam("blocked", webcamError({ name: "NotAllowedError" })[1]);
+    else if (webcam.state === "blocked") setWebcam("off");
+  };
+  apply();
+  p.onchange = apply;
+}).catch(() => {});
+setWebcam("off");
+listWebcams();
+
+$("ws-form").onsubmit = async (e) => {
+  e.preventDefault();
+  $("ws-error").hidden = true;
+  try {
+    const s = await api("/api/settings/agent", { method: "PUT", body: JSON.stringify({ workspace: $("ws-input").value }) });
+    $("ws-input").value = s.agent.workspace;
+    toast("Workspace saved");
+  } catch (err) { $("ws-error").textContent = err.message; $("ws-error").hidden = false; }
+};
+$("ask-every").onchange = (e) =>
+  api("/api/settings/agent", { method: "PUT", body: JSON.stringify({ ask_every_command: e.target.checked }) })
+    .then(() => toast(e.target.checked ? "Shamwari will ask before every command" : "Shamwari will ask only before risky actions"))
+    .catch((err) => toast(err.message));
+
+let drawerReturn = null;
+function openDrawer(focus) {
+  drawerReturn = document.activeElement;
+  setPopover(false);
+  $("drawer").hidden = false; $("scrim").hidden = false;
+  loadSettings();
+  listWebcams();
+  (focus ? $(focus) : $("drawer-close")).focus();
+}
+function closeDrawer() {
+  $("drawer").hidden = true; $("scrim").hidden = true;
+  if (webcam.preview) setPreview(false);
+  drawerReturn?.focus?.();
+}
+$("webcam-btn").onclick = () => openDrawer("webcam-preview");
+$("settings-btn").onclick = () => openDrawer();
+$("drawer-close").onclick = closeDrawer;
+$("scrim").onclick = closeDrawer;
+loadSettings();
+
+// ---- capability cards -------------------------------------------------------------
+function ask(text, { agent = false } = {}) {
+  if (agent && !agentOn()) agentToggle.click();
+  input.value = text; autosize(); refreshSend(); send();
+}
+document.querySelectorAll(".card").forEach((card) => {
+  card.onclick = () => {
+    const action = card.dataset.action;
+    if (action === "prompt") ask(card.dataset.prompt, { agent: card.dataset.agent === "true" });
+    else if (action === "attach") $("file").click();
+    else if (action === "mic") startRecording();
+    else if (action === "webcam") ask("What can you see on my webcam right now?", { agent: true });
+    else if (action === "greet") player.play("Hi, I'm Shamwari. My name means friend in Shona. I'm running entirely on this computer, so you can talk to me, show me pictures, and I'll answer out loud.", null);
+  };
+});
+
+input.focus();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+faster-whisper>=1.2
+av<19  # av 19 dropped the metadata_errors arg that faster-whisper 1.2.1 passes to av.open()
+piper-tts>=1.3
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+httpx>=0.27
+huggingface_hub>=0.25
