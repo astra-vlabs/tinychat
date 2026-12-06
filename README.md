@@ -37,8 +37,8 @@ Open <http://127.0.0.1:8000>. The first start takes 10 to 30 seconds while the m
 |---|---|---|
 | **OS** | Windows 10/11, macOS, or Linux (an Ubuntu-style glibc distribution) | 64-bit. Setup picks a matching llama.cpp for Windows x64/arm64, macOS Apple Silicon/Intel and Linux x64/arm64. Tested on Windows 11; the macOS and Linux paths are covered by unit tests of the download selection but have not been run on real machines. |
 | **Python** | 3.10 or newer | The speech helper (Shona and Ndebele) needs 3.10 to 3.13. Setup finds one if your default is newer. |
-| **Disk** | 3 GB for English | About 12 GB more for chiShona and isiNdebele (models, PyTorch). |
-| **RAM** | 8 GB for English | About 5 GB more while Shona or Ndebele is in use. |
+| **Disk** | 3 GB for English | Roughly 12 GB more for chiShona and isiNdebele (models plus PyTorch). This is an estimate from the model file sizes, not a measured clean install. |
+| **RAM** | 8 GB for English | Roughly 4 GB more while Shona or Ndebele is in use (an estimate; the Ndebele recognizer and the translator are the two large ones). |
 | **GPU** | Optional | Any Vulkan GPU (NVIDIA, AMD, Intel) or Apple Silicon makes replies much faster. Without one it uses the CPU. |
 | **Webcam, microphone** | Optional | Used through the browser, which asks permission. |
 
