@@ -34,6 +34,14 @@ dev_dir/
 todo/
 tests/assets/
 
+# AI-assistant instruction files and local agent state: never published
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+.cursor/
+.gemini/
+
 # OS and editor
 .DS_Store
 Thumbs.db
